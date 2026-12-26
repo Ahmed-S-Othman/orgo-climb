@@ -132,11 +132,13 @@ function curve(m, P, Q, r, own, n) {
 }
 function ownCurve(m, P, a, n) {
   let ux = a.x - P[0], uy = a.y - P[1]; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; const R = a.lab ? 21 : 10; let best = null;
-  for (const sg of [1, -1]) {
-    const nx = -uy * sg, ny = ux * sg, X = a.x + nx * R - ux * 3, Y = a.y + ny * R - uy * 3, cx = P[0] + nx * (R + 24) - ux * 2, cy = P[1] + ny * (R + 24) - uy * 2;
-    let cost = 0; for (const o of Object.values(m.A)) { if (o === a) { continue; } for (const [x, y] of [[cx, cy], [X, Y], [(cx + X) / 2, (cy + Y) / 2]]) { const d = Math.hypot(o.x - x, o.y - y); if (d < 26) cost += (26 - d) / 6; } if (o.nbr) { } }
+  const hl = a.lab && a.h ? [a.x + (a.side === 'l' ? -24 : a.side === 'r' ? 22 : 0), a.y + (a.side === 'u' ? -19 : a.side === 'd' ? 19 : 0)] : null;
+  for (const sg of [1, -1]) for (const th of [0.14, 0.6, 0.95]) {
+    const nx = -uy * sg, ny = ux * sg, X = a.x + nx * R * Math.cos(th) - ux * R * Math.sin(th), Y = a.y + ny * R * Math.cos(th) - uy * R * Math.sin(th), k = R + 24 - th * 6, cx = P[0] + nx * k - ux * (2 + th * 8), cy = P[1] + ny * k - uy * (2 + th * 8);
+    let cost = (th - 0.14) * 1.8; if (hl) for (const [x, y] of [[X, Y], [(cx + X) / 2, (cy + Y) / 2], [cx, cy]]) { const q = Math.hypot(hl[0] - x, hl[1] - y); if (q < 20) cost += (20 - q) / 2.6; }
+    for (const o of Object.values(m.A)) { if (o === a) { continue; } for (const [x, y] of [[cx, cy], [X, Y], [(cx + X) / 2, (cy + Y) / 2]]) { const d = Math.hypot(o.x - x, o.y - y); if (d < 26) cost += (26 - d) / 6; } if (o.nbr) { } }
     for (const k in m.B) { const b = m.B[k], p = m.A[b.i], q = m.A[b.j]; for (let t = 0; t <= 1; t += 0.25) { const d = Math.hypot(p.x + (q.x - p.x) * t - (cx + X) / 2, p.y + (q.y - p.y) * t - (cy + Y) / 2); if (d < 13) cost += (13 - d) / 8; } }
-    (a.lpp || []).forEach((p) => { const d = Math.hypot(p[0] - X, p[1] - Y); if (d < 9) cost += 0.6; }); if (a.qp && Math.hypot(a.qp[0] - X, a.qp[1] - Y) < 13) cost += 1.5;
+    (a.lpp || []).forEach((p) => { const d = Math.hypot(p[0] - X, p[1] - Y); if (d < 9) cost += 0.35; }); if (a.qp && Math.hypot(a.qp[0] - X, a.qp[1] - Y) < 13) cost += 1.5;
     if (!best || cost < best.cost) best = { cost, cx, cy, X, Y };
   }
   const { cx, cy, X, Y } = best; let ex = X - cx, ey = Y - cy; const e = Math.hypot(ex, ey) || 1; ex /= e; ey /= e; const bx = X - ex * 10, by = Y - ey * 10;
